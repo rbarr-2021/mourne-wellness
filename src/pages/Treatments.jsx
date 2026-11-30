@@ -2,6 +2,7 @@ import "../styles/global.css"
 import "../styles/treatments.css"
 import { useEffect, useRef, useState } from "react"
 import { useLocation } from "react-router-dom"
+import headToToeRetreatImage from "../assets/retreat/mourne-head-to-toe-retreat.jpeg"
 
 const treatments = [
   {
@@ -83,12 +84,20 @@ const treatments = [
   },
   {
     category: "Signature Treatment",
-    name: "The Mourne Head-to-Toe Retreat",
-    subtitle: "From Cold Mountain Feet to Warm, Grounded Feet",
+    name: "Mourne Head-to-Toe Retreat",
+    image: headToToeRetreatImage,
+    imageAlt: "Warm socks, hot stones and locally handmade soap at Retreat by the Mournes",
     isNew: true,
     description:
-      "After a day exploring the Mournes, retreat into warmth with a deeply restorative treatment designed to soothe tired feet, ease tension and restore calm. Enjoy gentle foot exfoliation, a warming foot and lower-leg massage with hot stones, myofascial release for the back, and a soothing massage of the shoulders, neck, head, scalp, forearms and hands. Inspired by the comfort of a warm retreat after time outdoors, this is your invitation to slow down, switch off and feel nurtured from head to toe.",
-    prices: [{ time: "90 min", price: "\u00A390" }],
+      [
+        "From tired feet to a relaxed mind, enjoy 100 minutes of warmth, comfort and complete relaxation.",
+        "Inspired by the natural beauty of the Mournes, this soothing treatment combines warming oils, hot stones and flowing massage techniques to help ease tension and leave you feeling deeply relaxed.",
+        "Your experience includes:\n\n\u2022 A warm, soothing foot and lower-leg treatment.\n\u2022 Relaxing massage with warm oils and hot stones.\n\u2022 Gentle massage of the back, neck and shoulders.\n\u2022 A soothing massage for the hands, forearms, face and scalp.",
+        "To finish, enjoy the little touches that make this experience special \u2013 a cosy pair of warm socks and a locally handmade soap to take home.",
+        "A little time just for you. A chance to slow down, switch off and leave feeling restored.",
+        "Recover \u2022 Restore \u2022 Rebalance",
+      ].join("\n\n"),
+    prices: [{ time: "100 minutes", price: "\u00A3100" }],
   },
   {
     category: "Nurture & Restore",
@@ -196,7 +205,7 @@ const treatmentEnhancements = {
   "Myofascial Release Therapy": ["hotStones", "recoveryBoots"],
   "Mourne Recovery Therapy": ["hotStones", "scalpRitual", "recoveryBoots"],
   "Mourne Rocks Retreat & Recovery": ["recoveryBoots"],
-  "The Mourne Head-to-Toe Retreat": ["recoveryBoots"],
+  "Mourne Head-to-Toe Retreat": ["recoveryBoots"],
   "Gentle Back, Neck, and Head Massage": ["hotStones", "footRevival"],
   "Head & Neck Massage with Essential Oils": ["hotStones", "footRevival"],
   "Nourishing & Therapeutic Facial": ["footRevival"],
@@ -578,6 +587,24 @@ Please let me know what availability you have. Thank you.`
                       }
                     }}
                   >
+                    {treatment.image && (
+                      <img
+                        src={treatment.image}
+                        alt={treatment.imageAlt}
+                        loading="lazy"
+                        width="1200"
+                        height="1600"
+                        style={{
+                          width: "100%",
+                          height: "auto",
+                          aspectRatio: "4 / 3",
+                          objectFit: "cover",
+                          objectPosition: "center 65%",
+                          borderRadius: "4px",
+                          marginBottom: "18px",
+                        }}
+                      />
+                    )}
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px" }}>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
@@ -609,7 +636,7 @@ Please let me know what availability you have. Thank you.`
                     <p style={{ fontSize: "12px", opacity: 0.6 }}>
                       {treatment.prices[0]?.time} - {treatment.prices[0]?.price}
                     </p>
-                    <p style={{ fontSize: "13px", opacity: 0.8 }}>{treatment.description}</p>
+                    <p style={{ fontSize: "13px", opacity: 0.8, whiteSpace: treatment.image ? "pre-line" : undefined }}>{treatment.description}</p>
                   </div>
                 ))}
             </div>
@@ -633,7 +660,7 @@ Please let me know what availability you have. Thank you.`
           ) : (
             <>
               <h3 style={{ fontFamily: "var(--font-heading)" }}>{selectedTreatment.name}</h3>
-              <p style={{ fontSize: "13px", color: "#666" }}>{selectedTreatment.description}</p>
+              <p style={{ fontSize: "13px", color: "#666", whiteSpace: selectedTreatment.image ? "pre-line" : undefined }}>{selectedTreatment.description}</p>
 
               <div style={{ display: "flex", gap: "10px", marginTop: "20px", flexWrap: "wrap" }}>
                 {selectedTreatment.prices.map((priceOption) => (

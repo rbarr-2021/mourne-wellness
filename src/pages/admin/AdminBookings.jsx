@@ -3,19 +3,23 @@ import AdminEmptyState from "../../components/AdminEmptyState"
 import LoadingMessage from "../../components/LoadingMessage"
 import Seo from "../../components/Seo"
 import StatusMessage from "../../components/StatusMessage"
-import { formatCurrencyAmount, formatDepositRequirement } from "../../lib/businessSettings"
-import { approveBooking, createBookingRequest, declineBooking, getRequestableSlots, suggestAlternative } from "../../lib/booking-service"
+import { formatCurrencyAmount, formatDepositRequirement, getDepositAmountForPrice } from "../../lib/businessSettings"
+import { cancelBooking, cancelSecureDepositRequest, createBookingRequest, createSecureDepositRequest, declineBooking, getRequestableSlots, suggestAlternative } from "../../lib/booking-service"
 import {
+  BOOKING_DEPOSIT_REQUEST_STATUS,
   BOOKING_DEPOSIT_STATUS,
   BOOKING_SOURCE,
   BOOKING_STATUS,
   buildBookingCalendarEvent,
   formatBookingCommunicationSummary,
   formatBookingDate,
+  formatBookingDateTime,
   formatBookingTime,
   getBookingCommunicationChannels,
+  getBookingDepositRequestStatus,
   getBookingDepositStatusMeta,
   getBookingStatusMeta,
+  isDepositRequestExpired,
 } from "../../lib/bookings"
 import { formatAvailabilityException, getMonthGrid, getEventsForDate, toDateInputValue } from "../../lib/availability"
 import {
@@ -23,6 +27,7 @@ import {
   listAdminTreatments,
   listAvailabilityExceptions,
   listBookingReservations,
+  listBookingTimelineEvents,
   listBookings,
 } from "../../lib/supabase/database"
 
@@ -82,6 +87,9 @@ function AdminBookings() {
   const [manualBooking, setManualBooking] = useState(getEmptyManualBooking())
   const [manualSlots, setManualSlots] = useState([])
   const [isCreatingManualBooking, setIsCreatingManualBooking] = useState(false)
+  const [isDepositModalOpen, setIsDepositModalOpen] = useState(false)
+  const [timelineEvents, setTimelineEvents] = useState([])
+  const [isTimelineLoading, setIsTimelineLoading] = useState(false)
 
   const loadData = async ({ preserveSelection = true } = {}) => {
     const [
@@ -258,23 +266,41 @@ function AdminBookings() {
     })
   }
 
-  const handleApprove = async () => {
+  const handleCreateDepositRequest = async ({ replaceExisting = false } = {}) => {
     if (!selectedBooking) return
 
     setIsSaving(true)
     setFeedback("")
 
     try {
-      await approveBooking({
+      await createSecureDepositRequest({
         bookingId: selectedBooking.id,
-        businessSettings,
-        availabilityExceptions,
-        reservations,
+        replaceExisting,
       })
-      setFeedback("Deposit requested.")
+      setFeedback("Deposit request created.")
+      setIsDepositModalOpen(false)
       await loadData()
     } catch (error) {
-      setFeedback(error.message || "We couldn't request this deposit just now.")
+      setFeedback(error.message || "We couldn't create a payment link just now.")
+    }
+
+    setIsSaving(false)
+  }
+
+  const handleCancelDepositRequest = async () => {
+    if (!selectedBooking) return
+
+    setIsSaving(true)
+    setFeedback("")
+
+    try {
+      await cancelSecureDepositRequest({
+        bookingId: selectedBooking.id,
+      })
+      setFeedback("Deposit request cancelled.")
+      await loadData()
+    } catch (error) {
+      setFeedback(error.message || "We couldn't cancel this payment request just now.")
     }
 
     setIsSaving(false)
@@ -292,6 +318,23 @@ function AdminBookings() {
       await loadData()
     } catch (error) {
       setFeedback(error.message || "We couldn't decline this booking request just now.")
+    }
+
+    setIsSaving(false)
+  }
+
+  const handleCancelBooking = async () => {
+    if (!selectedBooking) return
+
+    setIsSaving(true)
+    setFeedback("")
+
+    try {
+      await cancelBooking({ bookingId: selectedBooking.id })
+      setFeedback("Booking cancelled.")
+      await loadData()
+    } catch (error) {
+      setFeedback(error.message || "We couldn't cancel this booking just now.")
     }
 
     setIsSaving(false)
@@ -383,10 +426,44 @@ function AdminBookings() {
   const selectedManualOption = selectedManualTreatment?.options?.find((option) => option.id === manualBooking.treatmentOptionId) ?? null
   const manualDepositDisplay = formatDepositRequirement(businessSettings, selectedManualOption?.price ?? null)
   const selectedBookingPrice = Number(selectedBooking?.treatment_option?.price ?? 0)
-  const selectedBookingDepositDisplay = formatDepositRequirement(businessSettings, selectedBookingPrice || null)
+  const selectedBookingDepositAmount = Number(selectedBooking?.deposit_amount ?? getDepositAmountForPrice(businessSettings, selectedBookingPrice))
+  const selectedBookingDepositDisplay = selectedBooking?.deposit_amount
+    ? formatCurrencyAmount(selectedBooking.deposit_amount)
+    : formatDepositRequirement(businessSettings, selectedBookingPrice || null)
   const selectedBookingStatusMeta = selectedBooking ? getBookingStatusMeta(selectedBooking.status) : null
   const selectedBookingDepositMeta = selectedBooking ? getBookingDepositStatusMeta(getDepositStatusForBooking(selectedBooking)) : null
   const selectedBookingCommunicationChannels = selectedBooking ? getBookingCommunicationChannels(selectedBooking) : []
+  const selectedBookingDepositRequestStatus = selectedBooking ? getBookingDepositRequestStatus(selectedBooking) : BOOKING_DEPOSIT_REQUEST_STATUS.NONE
+  const selectedBookingRemainingBalance = Math.max(selectedBookingPrice - (selectedBooking?.deposit_amount ?? selectedBookingDepositAmount ?? 0), 0)
+  const hasActiveDepositLink = selectedBookingDepositRequestStatus === BOOKING_DEPOSIT_REQUEST_STATUS.ACTIVE && Boolean(selectedBooking?.square_checkout_url)
+  const hasExpiredDepositLink = selectedBookingDepositRequestStatus === BOOKING_DEPOSIT_REQUEST_STATUS.EXPIRED || isDepositRequestExpired(selectedBooking)
+
+  useEffect(() => {
+    const loadTimeline = async () => {
+      if (!selectedBookingId) {
+        setTimelineEvents([])
+        return
+      }
+
+      setIsTimelineLoading(true)
+      const { data } = await listBookingTimelineEvents(selectedBookingId)
+      setTimelineEvents(data ?? [])
+      setIsTimelineLoading(false)
+    }
+
+    loadTimeline()
+  }, [selectedBookingId, bookings])
+
+  const copyDepositLink = async () => {
+    if (!selectedBooking?.square_checkout_url) return
+
+    try {
+      await navigator.clipboard.writeText(selectedBooking.square_checkout_url)
+      setFeedback("Payment link copied.")
+    } catch {
+      setFeedback("We couldn't copy the payment link just now.")
+    }
+  }
 
   return (
     <>
@@ -682,13 +759,82 @@ function AdminBookings() {
                       </article>
                     ) : null}
 
+                    <article className="admin-compact-list__item">
+                      <strong>Deposit Request</strong>
+                      <span>Status: {hasExpiredDepositLink ? "Deposit Link Expired" : selectedBookingDepositMeta?.label}</span>
+                      <span>Created: {selectedBooking.deposit_requested_at ? formatBookingDateTime(selectedBooking.deposit_requested_at) : "Not created yet"}</span>
+                      <span>Expires: {selectedBooking.deposit_expires_at ? formatBookingDateTime(selectedBooking.deposit_expires_at) : "Not set"}</span>
+                      <span>Reference: {selectedBooking.payment_reference || "Not created yet"}</span>
+                      <span>Remaining balance: {formatCurrencyAmount(selectedBookingRemainingBalance)}</span>
+                    </article>
+
                     <div className="admin-form-actions">
-                      <button type="button" className="cta-button" onClick={handleApprove} disabled={isSaving}>
-                        {isSaving ? "Saving..." : "Request Deposit"}
-                      </button>
+                      {!hasActiveDepositLink ? (
+                        <button
+                          type="button"
+                          className="cta-button"
+                          onClick={() => setIsDepositModalOpen(true)}
+                          disabled={isSaving || selectedBooking.deposit_status === BOOKING_DEPOSIT_STATUS.PAID}
+                        >
+                          {isSaving
+                            ? "Saving..."
+                            : hasExpiredDepositLink || selectedBookingDepositRequestStatus === BOOKING_DEPOSIT_REQUEST_STATUS.CANCELLED
+                              ? "Create New Payment Link"
+                              : "Create Secure Deposit Request"}
+                        </button>
+                      ) : null}
+                      {hasActiveDepositLink ? (
+                        <button type="button" className="ghost-button" onClick={copyDepositLink}>
+                          Copy Payment Link
+                        </button>
+                      ) : null}
+                      {hasActiveDepositLink ? (
+                        <a className="ghost-button" href={selectedBooking.square_checkout_url} target="_blank" rel="noopener noreferrer">
+                          Open Checkout
+                        </a>
+                      ) : null}
+                      {hasActiveDepositLink ? (
+                        <button type="button" className="ghost-button" onClick={handleCancelDepositRequest} disabled={isSaving}>
+                          Cancel Deposit Request
+                        </button>
+                      ) : null}
+                      {hasExpiredDepositLink ? (
+                        <button type="button" className="ghost-button" onClick={handleCancelBooking} disabled={isSaving}>
+                          Cancel Booking
+                        </button>
+                      ) : null}
                       <button type="button" className="ghost-button" onClick={handleDecline} disabled={isSaving}>
                         Decline Request
                       </button>
+                    </div>
+
+                    <div className="admin-subpanel admin-subpanel--nested">
+                      <div className="admin-subpanel__header">
+                        <div>
+                          <h4 className="admin-subpanel__title">Audit Timeline</h4>
+                          <p className="section-copy admin-subpanel__copy">
+                            Every deposit and booking milestone is captured here.
+                          </p>
+                        </div>
+                      </div>
+
+                      {isTimelineLoading ? (
+                        <LoadingMessage message="Loading booking timeline..." className="admin-panel__status" />
+                      ) : timelineEvents.length === 0 ? (
+                        <AdminEmptyState title="No timeline entries yet.">
+                          Timeline updates will appear here as this booking moves forward.
+                        </AdminEmptyState>
+                      ) : (
+                        <div className="admin-compact-list">
+                          {timelineEvents.map((event) => (
+                            <article key={event.id} className="admin-compact-list__item">
+                              <strong>{event.title}</strong>
+                              {event.description ? <span>{event.description}</span> : null}
+                              <span>{formatBookingDateTime(event.created_at)}</span>
+                            </article>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     <div className="admin-subpanel admin-subpanel--nested">
@@ -784,6 +930,71 @@ function AdminBookings() {
           </>
         )}
       </div>
+
+      {isDepositModalOpen && selectedBooking ? (
+        <div className="admin-preview-sheet" role="dialog" aria-modal="true" aria-labelledby="deposit-request-title">
+          <div className="admin-preview-sheet__backdrop" onClick={() => setIsDepositModalOpen(false)} />
+          <div className="admin-preview-sheet__panel">
+            <div className="admin-preview-sheet__header">
+              <div>
+                <p className="admin-kicker">Create Secure Deposit Request</p>
+                <h3 id="deposit-request-title" className="admin-subpanel__title">Deposit to Confirm Your Retreat</h3>
+                <p className="section-copy admin-subpanel__copy">
+                  Review the payment summary before creating the secure Square checkout.
+                </p>
+              </div>
+
+              <button type="button" className="ghost-button" onClick={() => setIsDepositModalOpen(false)}>
+                Close
+              </button>
+            </div>
+
+            <div className="admin-form-grid">
+              <article className="admin-compact-list__item">
+                <strong>Customer</strong>
+                <span>{selectedBooking.client_name}</span>
+                <span>{selectedBooking.client_email}</span>
+              </article>
+
+              <article className="admin-compact-list__item">
+                <strong>Treatment</strong>
+                <span>{selectedBooking.treatment?.name}</span>
+                <span>{selectedBooking.treatment_option?.label}</span>
+              </article>
+
+              <article className="admin-compact-list__item">
+                <strong>Treatment Price</strong>
+                <span>{formatCurrencyAmount(selectedBookingPrice)}</span>
+              </article>
+
+              <article className="admin-compact-list__item">
+                <strong>Deposit to Confirm Your Retreat</strong>
+                <span>{selectedBookingDepositDisplay}</span>
+              </article>
+
+              <article className="admin-compact-list__item">
+                <strong>Remaining Balance</strong>
+                <span>{formatCurrencyAmount(selectedBookingRemainingBalance)}</span>
+                <span>Payable after your appointment.</span>
+              </article>
+            </div>
+
+            <div className="admin-form-actions">
+              <button type="button" className="ghost-button" onClick={() => setIsDepositModalOpen(false)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="cta-button"
+                onClick={() => handleCreateDepositRequest({ replaceExisting: hasActiveDepositLink || hasExpiredDepositLink })}
+                disabled={isSaving}
+              >
+                {isSaving ? "Creating..." : "Create Secure Payment Link"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   )
 }

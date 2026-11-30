@@ -33,7 +33,7 @@ const journeys = [
       "A two-part restorative journey combining focused therapeutic recovery with a slower, deeply nurturing head-to-toe retreat. Begin by working into areas of muscular tension, then return for a treatment designed to calm, restore and reset.",
     details: [
       "Visit One: Mourne Recovery Therapy — 90 minutes",
-      "Visit Two: The Mourne Head-to-Toe Retreat — 90 minutes",
+      "Visit Two: Mourne Head-to-Toe Retreat \u2014 100 minutes",
       "A balance of therapeutic recovery and restorative care",
       "Designed to be experienced across two separate visits",
     ],

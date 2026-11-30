@@ -26,4 +26,10 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  {
+    files: ['api/**/*.js', 'src/lib/square/**/*.js', 'src/lib/supabase/admin.js', 'src/lib/supabase/server-database.js'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ])

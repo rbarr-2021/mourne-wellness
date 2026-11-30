@@ -1,4 +1,5 @@
 import supabase from "./client"
+import { normalizeBookingActivityRecord } from "../activity/activity"
 import { buildBusinessSettingsPayload, normalizeBusinessSettingsRecord } from "../businessSettings"
 import { normalizeAvailabilityException } from "../availability"
 import { normalizeBookingRecord, normalizeBookingReservations } from "../bookings"
@@ -257,6 +258,44 @@ export async function updateBookingRecord(id, payload) {
     .single()
 
   return normalizeBookingsResponse(response)
+}
+
+function normalizeBookingActivityResponse(response) {
+  if (!response.data) {
+    return response
+  }
+
+  const normalizedData = Array.isArray(response.data)
+    ? response.data.map(normalizeBookingActivityRecord)
+    : normalizeBookingActivityRecord(response.data)
+
+  return {
+    ...response,
+    data: normalizedData,
+  }
+}
+
+export async function createBookingActivity(payload) {
+  const response = await supabase.from("booking_activity").insert(payload).select("*").single()
+  return normalizeBookingActivityResponse(response)
+}
+
+export async function listBookingActivity(bookingId) {
+  return normalizeBookingActivityResponse(
+    await supabase.from("booking_activity").select("*").eq("booking_id", bookingId).order("created_at", { ascending: false })
+  )
+}
+
+export async function createBookingTimelineEvent(payload) {
+  return supabase.from("booking_timeline_events").insert(payload).select("*").single()
+}
+
+export async function listBookingTimelineEvents(bookingId) {
+  return supabase
+    .from("booking_timeline_events")
+    .select("*")
+    .eq("booking_id", bookingId)
+    .order("created_at", { ascending: false })
 }
 
 export async function listBookingReservations() {

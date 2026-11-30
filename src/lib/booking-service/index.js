@@ -1,4 +1,6 @@
 import { getAvailableSlots } from "../availability-engine"
+import { BOOKING_ACTIVITY_EVENT } from "../activity/constants"
+import { recordAdminBookingActivity, recordBookingRequestedActivity } from "../activity/activity-service"
 import {
   addHours,
   BOOKING_DEPOSIT_STATUS,
@@ -13,6 +15,7 @@ import {
   toTimeValue,
 } from "../bookings"
 import { normalizeTreatmentRecord, TREATMENT_STATUS } from "../treatments"
+import supabase from "../supabase/client"
 import {
   createBookingRecord,
   getBusinessSettings,
@@ -239,14 +242,65 @@ export async function createBookingRequest({
     throw createBookingError("BOOKING_CREATE_FAILED", "We couldn't save your booking request just now. Please try again.")
   }
 
-  return normalizeBookingRecord({
+  const booking = normalizeBookingRecord({
     ...response.data,
     treatment,
     treatment_option: treatmentOption,
   })
+
+  await recordBookingRequestedActivity({ booking }).catch(() => null)
+
+  return booking
 }
 
-export async function updateBookingStatus({ bookingId, nextStatus, updates = {} }) {
+async function recordBookingStatusActivity({ bookingId, previousBooking, nextStatus, updates }) {
+  const metadata = {
+    oldStatus: previousBooking.status,
+    newStatus: nextStatus,
+    ...updates,
+  }
+
+  if (nextStatus === BOOKING_STATUS.DECLINED) {
+    await recordAdminBookingActivity({
+      bookingId,
+      eventType: BOOKING_ACTIVITY_EVENT.BOOKING_DECLINED,
+      description: "This booking request was declined after review.",
+      metadata,
+    })
+    return
+  }
+
+  if (nextStatus === BOOKING_STATUS.CANCELLED) {
+    await recordAdminBookingActivity({
+      bookingId,
+      eventType: BOOKING_ACTIVITY_EVENT.BOOKING_CANCELLED,
+      description: "This booking was cancelled.",
+      metadata,
+    })
+    return
+  }
+
+  if (nextStatus === BOOKING_STATUS.COMPLETED) {
+    await recordAdminBookingActivity({
+      bookingId,
+      eventType: BOOKING_ACTIVITY_EVENT.BOOKING_COMPLETED,
+      description: "This booking was marked as completed.",
+      metadata,
+    })
+    return
+  }
+
+  if (nextStatus === BOOKING_STATUS.READY_FOR_DEPOSIT) {
+    await recordAdminBookingActivity({
+      bookingId,
+      eventType: BOOKING_ACTIVITY_EVENT.BOOKING_REVIEWED,
+      description: "Beata reviewed this request and prepared it for the next step.",
+      metadata,
+    })
+  }
+}
+
+export async function updateBookingStatus({ bookingId, nextStatus, updates = {}, activity = undefined }) {
   const bookingResponse = await getBookingById(bookingId)
 
   if (bookingResponse.error || !bookingResponse.data) {
@@ -262,7 +316,32 @@ export async function updateBookingStatus({ bookingId, nextStatus, updates = {} 
     throw createBookingError("BOOKING_UPDATE_FAILED", "We couldn't update this booking request just now.")
   }
 
-  return normalizeBookingRecord(response.data)
+  const booking = normalizeBookingRecord(response.data)
+
+  if (activity !== false) {
+    if (activity) {
+      await recordAdminBookingActivity({
+        bookingId,
+        eventType: activity.eventType,
+        title: activity.title,
+        description: activity.description,
+        metadata: {
+          oldStatus: bookingResponse.data.status,
+          newStatus: booking.status,
+          ...activity.metadata,
+        },
+      }).catch(() => null)
+    } else {
+      await recordBookingStatusActivity({
+        bookingId,
+        previousBooking: bookingResponse.data,
+        nextStatus,
+        updates,
+      }).catch(() => null)
+    }
+  }
+
+  return booking
 }
 
 export async function approveBooking({ bookingId, businessSettings, availabilityExceptions, reservations, now = new Date() }) {
@@ -299,6 +378,10 @@ export async function approveBooking({ bookingId, businessSettings, availability
     updates: {
       slot_locked_until: null,
       deposit_status: BOOKING_DEPOSIT_STATUS.PENDING,
+    },
+    activity: {
+      eventType: BOOKING_ACTIVITY_EVENT.BOOKING_REVIEWED,
+      description: "Beata reviewed this request and prepared it for a secure deposit request.",
     },
   })
 }
@@ -364,5 +447,47 @@ export async function suggestAlternative({ bookingId, proposedDate, proposedStar
       proposed_start_time: matchedSlot.start.toISOString(),
       proposed_end_time: matchedSlot.end.toISOString(),
     },
+    activity: {
+      eventType: BOOKING_ACTIVITY_EVENT.BOOKING_UPDATED,
+      description: "Beata suggested a new appointment time for this booking request.",
+      metadata: {
+        proposedDate,
+        proposedStartTime,
+        proposedEndTime: matchedSlot.end.toISOString(),
+      },
+    },
   })
+}
+
+async function callBookingLifecycleApi(path, payload = {}) {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+
+  const response = await fetch(path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  })
+
+  const data = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    throw createBookingError("BOOKING_LIFECYCLE_FAILED", data?.error || "We couldn't complete that action just now.")
+  }
+
+  return normalizeBookingRecord(data.booking)
+}
+
+export async function createSecureDepositRequest({ bookingId, replaceExisting = false }) {
+  return callBookingLifecycleApi(`/api/admin/bookings/${bookingId}/deposit-request`, {
+    replaceExisting,
+  })
+}
+
+export async function cancelSecureDepositRequest({ bookingId }) {
+  return callBookingLifecycleApi(`/api/admin/bookings/${bookingId}/cancel-deposit-request`)
 }
