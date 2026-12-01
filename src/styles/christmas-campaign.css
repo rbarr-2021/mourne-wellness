@@ -43,12 +43,25 @@
   align-items: center;
   gap: clamp(32px, 6vw, 80px);
 }
-.christmas-feature__image { border-radius: 4px; overflow: hidden; }
+.christmas-feature__image {
+  width: 78%;
+  margin-inline: auto;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(130, 118, 95, 0.09);
+}
 .christmas-feature__image img {
   width: 100%;
   height: auto;
   aspect-ratio: 3 / 4;
-  object-fit: cover;
+  object-fit: contain;
+}
+.christmas-tree {
+  width: 64px;
+  height: 88px;
+  margin-bottom: 8px;
+  color: var(--christmas-forest);
+  pointer-events: none;
 }
 .christmas-feature__copy { min-width: 0; padding: 12px 0; }
 .christmas-eyebrow {
@@ -115,9 +128,10 @@
 .christmas-footer a { display: inline-block; padding: 8px 0; font-size: 12px; text-decoration: underline; text-underline-offset: 4px; }
 
 @media (max-width: 760px) {
-  .christmas-feature { grid-template-columns: minmax(0, 1fr); gap: 28px; margin: 48px auto; width: calc(100% - 32px); }
-  .christmas-feature__image { max-width: 480px; width: 100%; margin: 0 auto; }
+  .christmas-feature { grid-template-columns: minmax(0, 1fr); gap: 36px; margin: 52px auto; width: calc(100% - 32px); }
+  .christmas-feature__image { max-width: 374.4px; margin: 0 auto; }
   .christmas-feature__copy { padding: 0 8px; }
+  .christmas-tree { width: 56px; height: 77px; }
 }
 @media (max-width: 600px) {
   .christmas-campaign { --christmas-bar-height: 48px; }
