@@ -1,4 +1,6 @@
 import Seo from "../components/Seo"
+import { useOutletContext } from "react-router-dom"
+import { EvergreenBranch } from "../components/ChristmasCampaign"
 import giftImage from "../assets/retreat/web/DSC_9734.jpg"
 import retreatImage from "../assets/retreat/web/DSC_9659.jpg"
 import { SQUARE_EGIFT_URL } from "../lib/giftCards"
@@ -11,6 +13,13 @@ const giftOptions = [
     value: "Suggested gift value £115",
     description:
       "Our signature two-hour restorative experience, combining therapeutic bodywork, hot stones and a nourishing facial.",
+  },
+  {
+    eyebrow: "The Restorative Gift",
+    title: "Mourne Head-to-Toe Retreat",
+    value: "Suggested gift value \u00A3100",
+    description:
+      "100 minutes of warmth, comfort and complete relaxation with warm oils, hot stones and soothing massage from feet to scalp. Includes cosy warm socks and a locally handmade soap to take home.",
   },
   {
     eyebrow: "Their Choice",
@@ -29,6 +38,7 @@ const giftOptions = [
 ]
 
 function GiftVouchers() {
+  const { christmasActive = false } = useOutletContext() ?? {}
   return (
     <>
       <Seo
@@ -67,9 +77,10 @@ function GiftVouchers() {
         </section>
 
         <section className="gift-intro">
-          <span className="gift-eyebrow">Something genuinely thoughtful</span>
+          {christmasActive && <EvergreenBranch />}
+          <span className="gift-eyebrow">{christmasActive ? "Christmas at Retreat by the Mournes" : "Something genuinely thoughtful"}</span>
 
-          <h2>More than a voucher.</h2>
+          <h2>{christmasActive ? "Give the Gift of Time" : "More than a voucher."}</h2>
 
           <p>
             A Retreat by the Mournes gift voucher gives someone permission to
@@ -82,10 +93,13 @@ function GiftVouchers() {
         <section className="gift-options" aria-label="Gift voucher options">
           {giftOptions.map((option, index) => (
             <article
-              className={`gift-option${index === 0 ? " gift-option--signature" : ""}`}
+              className={`gift-option${index === 0 ? " gift-option--signature" : ""}${christmasActive && option.title === "Mourne Head-to-Toe Retreat" ? " gift-option--christmas" : ""}`}
               key={option.title}
             >
               <span className="gift-option__eyebrow">{option.eyebrow}</span>
+              {christmasActive && option.title === "Mourne Head-to-Toe Retreat" && (
+                <span className="christmas-gift-note">A little time, beautifully given</span>
+              )}
 
               <h2>{option.title}</h2>
 

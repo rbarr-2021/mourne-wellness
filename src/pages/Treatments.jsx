@@ -274,7 +274,7 @@ function Treatments() {
     const element = document.getElementById(targetCategory)
     if (!element) return
 
-    const yOffset = -80
+    const yOffset = -(document.querySelector(".navbar")?.getBoundingClientRect().bottom ?? 64) - 16
     const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset
     window.scrollTo({ top: y, behavior: "smooth" })
   }, [targetCategory])

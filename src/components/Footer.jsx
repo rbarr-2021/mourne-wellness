@@ -2,10 +2,12 @@ import { FaFacebook, FaInstagram, FaWhatsapp } from "react-icons/fa"
 import logo from "../assets/logo.png"
 import "../styles/global.css"
 import { getRetreatWhatsAppUrl } from "../lib/contact"
+import { ChristmasFooter } from "./ChristmasCampaign"
 
-function Footer() {
+function Footer({ christmasActive = false }) {
   return (
     <footer className="site-footer">
+      {christmasActive && <ChristmasFooter />}
       <img src={logo} alt="Retreat By the Mournes" className="footer-logo" />
 
       <div style={{ fontSize: "15px", marginBottom: "2px" }}>

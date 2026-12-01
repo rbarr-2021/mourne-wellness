@@ -4,8 +4,9 @@ import { HiOutlineAdjustmentsHorizontal } from "react-icons/hi2"
 import { Link } from "react-router-dom"
 import logo from "../assets/logo.png"
 import { getRetreatWhatsAppUrl } from "../lib/contact"
+import { ChristmasAnnouncement } from "./ChristmasCampaign"
 
-function Navbar() {
+function Navbar({ christmasActive = false }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
@@ -29,6 +30,7 @@ function Navbar() {
 
   return (
     <nav className={`navbar ${scrolled ? "scrolled" : ""}`}>
+      {christmasActive && <ChristmasAnnouncement />}
       <div className="navbar-inner">
         <Link to="/" className="navbar-brand" aria-label="Retreat by the Mournes home">
           <img src={logo} alt="Retreat By the Mournes" className="navbar-brand-logo" />

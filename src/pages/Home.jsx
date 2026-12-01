@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
+import { useOutletContext } from "react-router-dom"
+import { ChristmasGiftFeature } from "../components/ChristmasCampaign"
 import Hero from "../components/Hero"
 import TrustSection from "../components/TrustSection"
 import Services from "../components/Services"
@@ -19,6 +21,7 @@ import { buildOpeningHoursSpecification, DEFAULT_OPENING_HOURS } from "../lib/bu
 import { getBusinessSettings } from "../lib/supabase/database"
 
 function Home() {
+  const { christmasActive = false } = useOutletContext() ?? {}
   const [openingHours, setOpeningHours] = useState(DEFAULT_OPENING_HOURS)
 
   useEffect(() => {
@@ -86,6 +89,7 @@ function Home() {
         structuredData={homeStructuredData}
       />
       <Hero />
+      {christmasActive && <ChristmasGiftFeature />}
       <TrustSection />
 
       <RetreatArrival />
@@ -94,7 +98,7 @@ function Home() {
 
       <RetreatTreatmentStory />
 
-      <GiftVoucherFeature />
+      {!christmasActive && <GiftVoucherFeature />}
 
       <RetreatSensoryBreak />
 
