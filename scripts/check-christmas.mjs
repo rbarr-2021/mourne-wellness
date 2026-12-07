@@ -82,7 +82,7 @@ try {
       await page.locator(".christmas-feature").waitFor()
       await page.evaluate(() => document.fonts.ready)
       assert.equal(await page.locator(".christmas-announcement").count(), 1)
-      assert.equal(await page.locator(".hero-bg").getAttribute("src").then((src) => src.includes("wellness-hero")), true)
+      assert.equal(await page.locator(".hero-bg").getAttribute("src").then((src) => src.includes("mournes-winter-hero")), true)
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
       await page.getByRole("button", { name: "Open navigation menu" }).click()
       await page.getByRole("menu").getByRole("link", { name: "Gift Vouchers", exact: true }).click()

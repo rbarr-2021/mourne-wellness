@@ -212,6 +212,8 @@
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.35);
+  z-index: 1;
+  pointer-events: none;
 }
 
 .hero-bg {
@@ -220,6 +222,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 32%;
 }
 
 .hero-content {
@@ -1987,6 +1990,10 @@
   .hero-content {
     width: calc(100% - 24px);
     padding-bottom: 36px;
+  }
+
+  .hero-bg {
+    object-position: 78% center;
   }
 
   .hero-copy {

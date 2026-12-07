@@ -1,11 +1,20 @@
-import heroImg from "../assets/wellness-hero.jpg"
+import heroImg from "../assets/mournes-winter-hero.webp"
 import "../styles/global.css"
 import { Link } from "react-router-dom"
 
 function Hero() {
   return (
     <section className="hero">
-      <img src={heroImg} alt="" className="hero-bg" />
+      <img
+        src={heroImg}
+        alt=""
+        className="hero-bg"
+        width="1600"
+        height="1067"
+        fetchPriority="high"
+        loading="eager"
+        decoding="async"
+      />
 
       <div className="hero-content">
         <h1 className="hero-title">Relax. Recover. Rebalance.</h1>
