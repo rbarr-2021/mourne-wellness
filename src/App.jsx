@@ -6,6 +6,7 @@ import PublicLayout from "./components/PublicLayout"
 import ProtectedRoute from "./components/ProtectedRoute"
 import AdminLayout from "./components/AdminLayout"
 import RouteLoading from "./components/RouteLoading"
+import AnalyticsConsent from "./components/AnalyticsConsent"
 import "./styles/site.css"
 
 const Home = lazy(() => import("./pages/Home"))
@@ -26,6 +27,7 @@ const AdminTreatments = lazy(() => import("./pages/admin/AdminTreatments"))
 function App() {
   return (
     <Router>
+      <AnalyticsConsent>
       <AuthProvider>
         <ScrollToTop />
         <Suspense fallback={<RouteLoading message="Loading your page..." />}>
@@ -57,6 +59,7 @@ function App() {
           </Routes>
         </Suspense>
       </AuthProvider>
+      </AnalyticsConsent>
     </Router>
   )
 }

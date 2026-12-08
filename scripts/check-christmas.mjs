@@ -80,6 +80,7 @@ try {
       await page.clock.install({ time: new Date("2026-12-10T12:00:00Z") })
       await page.goto(origin)
       await page.locator(".christmas-feature").waitFor()
+      await page.getByRole("button", { name: "Reject analytics", exact: true }).click()
       await page.evaluate(() => document.fonts.ready)
       assert.equal(await page.locator(".christmas-announcement").count(), 1)
       assert.equal(await page.locator(".hero-bg").getAttribute("src").then((src) => src.includes("mournes-winter-hero")), true)
